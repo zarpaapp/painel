@@ -46,6 +46,13 @@
         ".validate": "!newData.exists() || (newData.isString() && newData.val().length < 200000)"
       }
     },
+    "historico": {
+      "$uid": {
+        ".read": "auth.uid == $uid || (auth.token.email == 'EMAIL_DO_DONO' && auth.token.email_verified == true)",
+        ".write": "auth.uid == $uid || (auth.token.email == 'EMAIL_DO_DONO' && auth.token.email_verified == true)",
+        ".validate": "!newData.exists() || (newData.isString() && newData.val().length < 60000)"
+      }
+    },
     "online": {
       ".read": "auth != null",
       "$uid": {

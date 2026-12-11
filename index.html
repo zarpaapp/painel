@@ -338,7 +338,7 @@ async function carregar() {
       const nome = b.dataset.nome || "este motorista";
       if (!confirm("Excluir " + nome + " de vez?\n\nApaga o cadastro, os documentos, a foto e o saldo. Não dá para desfazer.\nEle poderá se cadastrar de novo, como alguém novo. Para impedir que volte, use Bloquear.")) return;
       const u = b.dataset.excluir;
-      await update(ref(db), { ["motoristas/" + u]: null, ["privado/" + u]: null, ["fotos/" + u]: null, ["online/" + u]: null });
+      await update(ref(db), { ["motoristas/" + u]: null, ["privado/" + u]: null, ["fotos/" + u]: null, ["online/" + u]: null, ["historico/" + u]: null });
       aviso(nome + " foi excluído."); carregar();
     }));
     document.querySelectorAll("[data-ver]").forEach((b) => (b.onclick = async () => {
