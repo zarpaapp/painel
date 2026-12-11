@@ -42,14 +42,14 @@
     "fotos": {
       "$uid": {
         ".read": "auth != null",
-        ".write": "auth.uid == $uid",
-        ".validate": "newData.isString() && newData.val().length < 200000"
+        ".write": "auth.uid == $uid || (auth.token.email == 'EMAIL_DO_DONO' && auth.token.email_verified == true)",
+        ".validate": "!newData.exists() || (newData.isString() && newData.val().length < 200000)"
       }
     },
     "online": {
       ".read": "auth != null",
       "$uid": {
-        ".write": "auth.uid == $uid"
+        ".write": "auth.uid == $uid || (auth.token.email == 'EMAIL_DO_DONO' && auth.token.email_verified == true)"
       }
     },
     "abertos": {

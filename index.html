@@ -35,6 +35,8 @@
   .tag { display:inline-block; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:800; }
   .ok { background:#E7F6EC; color:var(--verde); } .esp { background:#FFF4E0; color:#9A5B00; } .nao { background:#FDECEC; color:var(--verm-esc); }
   button { font:inherit; font-weight:800; border:none; border-radius:10px; padding:9px 14px; cursor:pointer; background:var(--campo); color:var(--tinta); }
+  button.perigo { background:#FDECEC; color:#B00020; } button.perigo:hover { background:#B00020; color:#fff; } button:disabled { opacity:.45; cursor:default; }
+  .barraApagar { display:flex; align-items:center; gap:14px; margin:0 0 12px; } .barraApagar label { display:flex; gap:6px; align-items:center; font-weight:700; }
   button.principal { background:var(--verm); color:#fff; } button.verde { background:var(--verde); color:#fff; }
   button:disabled { opacity:.5; cursor:default; }
   label { display:block; font-weight:700; font-size:13px; margin:12px 0 4px; }
@@ -308,6 +310,7 @@ async function carregar() {
           <button data-ver="${esc(uid)}">Documentos</button>
           ${m.aprovado ? `<button data-bloq="${esc(uid)}">Bloquear</button>` : `<button class="verde" data-aprovar="${esc(uid)}">Aprovar</button>`}
           <button data-cred="${esc(uid)}">+ Créditos</button>
+          <button class="perigo" data-excluir="${esc(uid)}" data-nome="${esc(m.nome)}">Excluir</button>
         </td></tr>`;
     }));
     $("listaMot").innerHTML = `<table><tr><th></th><th>Motorista</th><th>Carro</th><th>Saldo</th><th>Situação</th><th></th></tr>${linhas.join("")}</table>`;
@@ -322,6 +325,13 @@ async function carregar() {
       const v = parseFloat((prompt("Quantos reais de crédito adicionar? (use número negativo para tirar)") || "").replace(",", "."));
       if (!v) return;
       await update(ref(db, "motoristas/" + b.dataset.cred), { creditos: increment(v) }); aviso("Saldo atualizado."); carregar();
+    }));
+    document.querySelectorAll("[data-excluir]").forEach((b) => (b.onclick = async () => {
+      const nome = b.dataset.nome || "este motorista";
+      if (!confirm("Excluir " + nome + " de vez?\n\nApaga o cadastro, os documentos, a foto e o saldo. Não dá para desfazer.\nEle poderá se cadastrar de novo, como alguém novo. Para impedir que volte, use Bloquear.")) return;
+      const u = b.dataset.excluir;
+      await update(ref(db), { ["motoristas/" + u]: null, ["privado/" + u]: null, ["fotos/" + u]: null, ["online/" + u]: null });
+      aviso(nome + " foi excluído."); carregar();
     }));
     document.querySelectorAll("[data-ver]").forEach((b) => (b.onclick = async () => {
       const p = await ler("privado/" + b.dataset.ver) || {};
@@ -355,14 +365,26 @@ async function carregar() {
 
   // corridas
   if (!pedLista.length) $("listaCor").innerHTML = `<div class="vazio">Nenhuma corrida ainda.</div>`;
-  else $("listaCor").innerHTML = `<table><tr><th>Quando</th><th>Passageiro</th><th>Motorista</th><th>Trajeto</th><th>Valor</th><th>Situação</th></tr>${pedLista.map(([id, p]) => {
+  else $("listaCor").innerHTML = `<div class="barraApagar"><label><input type="checkbox" id="marcarTodas"> Marcar todas</label><button class="perigo" id="btApagarCor" disabled>Apagar marcadas</button></div><table><tr><th></th><th>Quando</th><th>Passageiro</th><th>Motorista</th><th>Trajeto</th><th>Valor</th><th>Situação</th></tr>${pedLista.map(([id, p]) => {
     const [st, cls] = STATUS[p.status] || [p.status, "esp"];
-    return `<tr><td>${data(p.t)}</td><td>${esc(p.nome)}${p.notaPassageiro ? `<br><small>nota dada: ${Number(p.notaPassageiro)}★</small>` : ""}</td>
+    const ativa = ["procurando", "aceito", "chegou", "em_viagem"].includes(p.status);
+    return `<tr><td>${ativa ? "" : `<input type="checkbox" class="marcaCor" value="${esc(id)}" data-pass="${esc(p.passageiro)}">`}</td><td>${data(p.t)}</td><td>${esc(p.nome)}${p.notaPassageiro ? `<br><small>nota dada: ${Number(p.notaPassageiro)}★</small>` : ""}</td>
       <td>${esc(p.motoristaInfo?.nome || "—")}${p.notaMotorista ? `<br><small>nota recebida: ${Number(p.notaMotorista)}★</small>` : ""}</td>
       <td><small>${esc(p.origemNome)}<br>→ ${esc(p.destinoNome)}</small></td>
       <td><b>${reais(p.valorFinal ?? p.valor)}</b>${p.valorFinal && p.valorFinal > p.valor ? `<br><small>previsto ${reais(p.valor)} · rodou ${esc(p.kmRodado)} km</small>` : ""}<br><small>${PAG[p.pagamento] || ""} · ${p.categoria === "CONFORTO" ? "Conforto" : "Dia a dia"}${p.macaneta ? " · maçaneta" : p.passageiro === "painel" ? " · pelo Painel" : ""}</small></td>
       <td><span class="tag ${cls}">${esc(st)}</span>${["procurando", "aceito", "chegou"].includes(p.status) ? `<br><button data-cancelar="${esc(id)}" style="margin-top:6px">Cancelar</button>` : ""}</td></tr>`;
   }).join("")}</table>`;
+  const marcas = () => [...document.querySelectorAll(".marcaCor:checked")];
+  const atualizarBotao = () => { const n = marcas().length; const bt = $("btApagarCor"); if (bt) { bt.disabled = !n; bt.textContent = n ? "Apagar " + n + (n > 1 ? " corridas" : " corrida") : "Apagar marcadas"; } };
+  document.querySelectorAll(".marcaCor").forEach((c) => (c.onchange = atualizarBotao));
+  if ($("marcarTodas")) $("marcarTodas").onchange = (e) => { document.querySelectorAll(".marcaCor").forEach((c) => (c.checked = e.target.checked)); atualizarBotao(); };
+  if ($("btApagarCor")) $("btApagarCor").onclick = async () => {
+    const lista = marcas();
+    if (!lista.length || !confirm("Apagar " + lista.length + " corrida(s) do histórico? Não dá para desfazer.\n(Corridas em andamento não aparecem para marcar.)")) return;
+    const muda = {};
+    lista.forEach((c) => { muda["pedidos/" + c.value] = null; muda["abertos/" + c.value] = null; if (c.dataset.pass) muda["privado/" + c.dataset.pass + "/codigos/" + c.value] = null; });
+    await update(ref(db), muda); aviso(lista.length + " corrida(s) apagada(s)."); carregar();
+  };
   document.querySelectorAll("[data-cancelar]").forEach((b) => (b.onclick = async () => {
     if (!confirm("Cancelar esta corrida? O motorista e o passageiro recebem o aviso.")) return;
     await set(ref(db, "abertos/" + b.dataset.cancelar), null);
