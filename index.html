@@ -233,7 +233,7 @@ const PAG = { PIX: "Pix", DINHEIRO: "Dinheiro", CARTAO: "Maquininha" };
 // ---- regras de segurança com o e-mail do dono ----
 let textoRegras = "";
 async function montarRegras(email) {
-  const modelo = await (await fetch("regras.json")).text().catch(() => "");
+  const modelo = await (await fetch("regras.json?x=" + Date.now(), { cache: "no-store" })).text().catch(() => "");
   textoRegras = modelo.replaceAll("EMAIL_DO_DONO", email.replace(/'/g, ""));
   $("regras").textContent = textoRegras || "Não encontrei o arquivo regras.json ao lado desta página.";
 }
