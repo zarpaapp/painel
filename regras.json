@@ -23,7 +23,7 @@
     "privado": {
       "$uid": {
         ".read": "auth.uid == $uid || auth.token.email == 'EMAIL_DO_DONO'",
-        ".write": "auth.uid == $uid"
+        ".write": "auth.uid == $uid || auth.token.email == 'EMAIL_DO_DONO'"
       }
     },
     "fotos": {
@@ -40,14 +40,18 @@
     },
     "pedidos": {
       ".read": "auth != null",
-      ".indexOn": ["status"],
+      ".indexOn": [
+        "status"
+      ],
       "$id": {
-        ".write": "auth.token.email == 'EMAIL_DO_DONO' || (!data.exists() && newData.child('passageiro').val() == auth.uid) || data.child('passageiro').val() == auth.uid || data.child('motorista').val() == auth.uid || (data.exists() && !data.child('motorista').exists() && data.child('status').val() == 'procurando' && newData.child('motorista').val() == auth.uid && root.child('motoristas').child(auth.uid).child('aprovado').val() == true)"
+        ".write": "auth.token.email == 'EMAIL_DO_DONO' || (!data.exists() && newData.child('passageiro').val() == auth.uid) || data.child('passageiro').val() == auth.uid || (data.child('motorista').val() == auth.uid && (newData.child('status').val() != 'em_viagem' || data.child('status').val() == 'em_viagem' || (root.child('privado').child(data.child('passageiro').val()).child('codigos').child($id).exists() && newData.child('codigoDigitado').val() == root.child('privado').child(data.child('passageiro').val()).child('codigos').child($id).val()))) || (data.exists() && !data.child('motorista').exists() && data.child('status').val() == 'procurando' && newData.child('motorista').val() == auth.uid && root.child('motoristas').child(auth.uid).child('aprovado').val() == true)"
       }
     },
     "pagamentos": {
       ".read": "auth.token.email == 'EMAIL_DO_DONO'",
-      ".indexOn": ["status"],
+      ".indexOn": [
+        "status"
+      ],
       "$id": {
         ".read": "auth != null && data.child('uid').val() == auth.uid",
         ".write": "auth.token.email == 'EMAIL_DO_DONO' || (!data.exists() && newData.child('uid').val() == auth.uid && newData.child('status').val() == 'pendente')"
