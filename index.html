@@ -300,14 +300,14 @@ async function carregar() {
     const linhas = await Promise.all(ordem.map(async ([uid, m]) => {
       const st = m.bloqueado ? `<span class="tag nao">Bloqueado</span>` : m.aprovado ? `<span class="tag ok">Aprovado</span>` : `<span class="tag esp">Aguardando</span>`;
       const plano = (m.planoAte || 0) > agora ? `<br><small>Plano até ${data(m.planoAte)}</small>` : "";
-      return `<tr><td><img class="foto" src="${await foto(uid)}"></td>
-        <td><b>${esc(m.nome)}</b><br><small>★ ${(m.nota || 5).toFixed(2)} · ${m.corridas || 0} corridas · desde ${data(m.desde)}</small></td>
-        <td>${esc(m.modelo)} ${esc(m.cor)} ${m.ano || ""}<br><span class="placa">${esc(m.placa)}</span> ${m.conforto ? '<span class="tag ok">Conforto</span>' : ""}</td>
-        <td>${reais(m.creditos)}${plano}</td><td>${st}</td>
+      return `<tr><td><img class="foto" src="${esc(await foto(uid))}"></td>
+        <td><b>${esc(m.nome)}</b><br><small>★ ${(Number(m.nota) || 5).toFixed(2)} · ${Number(m.corridas) || 0} corridas · desde ${data(m.desde)}</small></td>
+        <td>${esc(m.modelo)} ${esc(m.cor)} ${Number(m.ano) || ""}<br><span class="placa">${esc(m.placa)}</span> ${m.conforto ? '<span class="tag ok">Conforto</span>' : ""}</td>
+        <td>${reais(m.creditos)}${plano}</td><td>${esc(st)}</td>
         <td class="acoes">
-          <button data-ver="${uid}">Documentos</button>
-          ${m.aprovado ? `<button data-bloq="${uid}">Bloquear</button>` : `<button class="verde" data-aprovar="${uid}">Aprovar</button>`}
-          <button data-cred="${uid}">+ Créditos</button>
+          <button data-ver="${esc(uid)}">Documentos</button>
+          ${m.aprovado ? `<button data-bloq="${esc(uid)}">Bloquear</button>` : `<button class="verde" data-aprovar="${esc(uid)}">Aprovar</button>`}
+          <button data-cred="${esc(uid)}">+ Créditos</button>
         </td></tr>`;
     }));
     $("listaMot").innerHTML = `<table><tr><th></th><th>Motorista</th><th>Carro</th><th>Saldo</th><th>Situação</th><th></th></tr>${linhas.join("")}</table>`;
@@ -337,7 +337,7 @@ async function carregar() {
       <tr><td>${data(p.t)}</td><td><b>${esc(p.nome)}</b><br><span class="placa">${esc(p.placa)}</span></td>
       <td>${p.tipo === "plano" ? "Plano semanal" : "Créditos"}</td><td><b>${reais(p.valor)}</b></td>
       <td>${p.status === "pendente" ? '<span class="tag esp">Conferir</span>' : p.status === "pago" ? '<span class="tag ok">Liberado</span>' : '<span class="tag nao">Recusado</span>'}</td>
-      <td class="acoes">${p.status === "pendente" ? `<button class="verde" data-pago="${id}">Recebi o Pix</button><button data-recusar="${id}">Não recebi</button>` : ""}</td></tr>`).join("")}</table>`;
+      <td class="acoes">${p.status === "pendente" ? `<button class="verde" data-pago="${esc(id)}">Recebi o Pix</button><button data-recusar="${esc(id)}">Não recebi</button>` : ""}</td></tr>`).join("")}</table>`;
     document.querySelectorAll("[data-pago]").forEach((b) => (b.onclick = async () => {
       b.disabled = true;
       const p = pag[b.dataset.pago];
@@ -357,14 +357,15 @@ async function carregar() {
   if (!pedLista.length) $("listaCor").innerHTML = `<div class="vazio">Nenhuma corrida ainda.</div>`;
   else $("listaCor").innerHTML = `<table><tr><th>Quando</th><th>Passageiro</th><th>Motorista</th><th>Trajeto</th><th>Valor</th><th>Situação</th></tr>${pedLista.map(([id, p]) => {
     const [st, cls] = STATUS[p.status] || [p.status, "esp"];
-    return `<tr><td>${data(p.t)}</td><td>${esc(p.nome)}${p.notaPassageiro ? `<br><small>nota dada: ${p.notaPassageiro}★</small>` : ""}</td>
-      <td>${esc(p.motoristaInfo?.nome || "—")}${p.notaMotorista ? `<br><small>nota recebida: ${p.notaMotorista}★</small>` : ""}</td>
+    return `<tr><td>${data(p.t)}</td><td>${esc(p.nome)}${p.notaPassageiro ? `<br><small>nota dada: ${Number(p.notaPassageiro)}★</small>` : ""}</td>
+      <td>${esc(p.motoristaInfo?.nome || "—")}${p.notaMotorista ? `<br><small>nota recebida: ${Number(p.notaMotorista)}★</small>` : ""}</td>
       <td><small>${esc(p.origemNome)}<br>→ ${esc(p.destinoNome)}</small></td>
-      <td><b>${reais(p.valorFinal ?? p.valor)}</b>${p.valorFinal && p.valorFinal > p.valor ? `<br><small>previsto ${reais(p.valor)} · rodou ${p.kmRodado} km</small>` : ""}<br><small>${PAG[p.pagamento] || ""} · ${p.categoria === "CONFORTO" ? "Conforto" : "Dia a dia"}${p.macaneta ? " · maçaneta" : p.passageiro === "painel" ? " · pelo Painel" : ""}</small></td>
-      <td><span class="tag ${cls}">${st}</span>${["procurando", "aceito", "chegou"].includes(p.status) ? `<br><button data-cancelar="${id}" style="margin-top:6px">Cancelar</button>` : ""}</td></tr>`;
+      <td><b>${reais(p.valorFinal ?? p.valor)}</b>${p.valorFinal && p.valorFinal > p.valor ? `<br><small>previsto ${reais(p.valor)} · rodou ${esc(p.kmRodado)} km</small>` : ""}<br><small>${PAG[p.pagamento] || ""} · ${p.categoria === "CONFORTO" ? "Conforto" : "Dia a dia"}${p.macaneta ? " · maçaneta" : p.passageiro === "painel" ? " · pelo Painel" : ""}</small></td>
+      <td><span class="tag ${cls}">${esc(st)}</span>${["procurando", "aceito", "chegou"].includes(p.status) ? `<br><button data-cancelar="${esc(id)}" style="margin-top:6px">Cancelar</button>` : ""}</td></tr>`;
   }).join("")}</table>`;
   document.querySelectorAll("[data-cancelar]").forEach((b) => (b.onclick = async () => {
     if (!confirm("Cancelar esta corrida? O motorista e o passageiro recebem o aviso.")) return;
+    await set(ref(db, "abertos/" + b.dataset.cancelar), null);
     await update(ref(db, "pedidos/" + b.dataset.cancelar), { status: "cancelado" }); aviso("Corrida cancelada."); carregar();
   }));
 }
@@ -499,6 +500,8 @@ $("btChamar").onclick = async () => {
     const novo = push(ref(db, "pedidos"));
     await set(ref(db, "privado/painel/codigos/" + novo.key), codigo);
     await set(novo, p);
+    const resumo = { ...p }; delete resumo.telefone;
+    await set(ref(db, "abertos/" + novo.key), resumo);
     nova.id = novo.key;
     acompanhar(novo.key, codigo, p);
   } catch (e) { aviso("Não consegui criar: publique as regras novas na aba Segurança."); $("btChamar").disabled = false; }
@@ -513,15 +516,15 @@ function acompanhar(id, codigo, p) {
     $("nStatus").innerHTML = `<div class="caixa" style="margin:14px 0 0;background:var(--campo)">
       <small>Passe para ${esc(p.nome)}${p.telefone ? " (" + esc(p.telefone) + ")" : ""}: o motorista só começa a corrida com este código.</small><br>
       <div class="codigo" style="margin:8px 0">${codigo}</div><br>
-      <span class="tag ${cls}">${st}</span> ${m ? `<b>${esc(m.nome)}</b> · ${esc(m.modelo || "")} ${esc(m.cor || "")} · <span class="placa">${esc(m.placa || "")}</span>` : ""}
+      <span class="tag ${cls}">${esc(st)}</span> ${m ? `<b>${esc(m.nome)}</b> · ${esc(m.modelo || "")} ${esc(m.cor || "")} · <span class="placa">${esc(m.placa || "")}</span>` : ""}
       ${o.status === "procurando" ? `<br><button id="btCancNova" style="margin-top:10px">Cancelar pedido</button>` : ""}
       ${["finalizado", "cancelado", "cancelado_motorista", "sem_motorista"].includes(o.status) ? `<br><button id="btOutra" class="principal" style="margin-top:10px">Nova corrida</button>` : ""}
     </div>`;
-    $("btCancNova")?.addEventListener("click", async () => { await update(ref(db, "pedidos/" + id), { status: "cancelado" }); desenhar(); });
+    $("btCancNova")?.addEventListener("click", async () => { await set(ref(db, "abertos/" + id), null); await update(ref(db, "pedidos/" + id), { status: "cancelado" }); desenhar(); });
     $("btOutra")?.addEventListener("click", () => { clearInterval(timerNova); $("nStatus").innerHTML = ""; ["origem", "parada", "destino"].forEach((c) => escolher(c, null)); $("nNome").value = ""; $("nTel").value = ""; });
     if (["finalizado", "cancelado", "cancelado_motorista"].includes(o.status)) clearInterval(timerNova);
     // ninguém aceitou em 3 minutos
-    if (o.status === "procurando" && Date.now() - (o.t || Date.now()) > 180000) { await update(ref(db, "pedidos/" + id), { status: "sem_motorista" }); }
+    if (o.status === "procurando" && Date.now() - (o.t || Date.now()) > 180000) { await set(ref(db, "abertos/" + id), null); await update(ref(db, "pedidos/" + id), { status: "sem_motorista" }); }
   };
   desenhar(); timerNova = setInterval(desenhar, 3000);
 }
