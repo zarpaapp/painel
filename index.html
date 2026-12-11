@@ -163,6 +163,13 @@
         <label>Sua chave Pix (aparece para o motorista recarregar)</label><input id="pix" placeholder="e-mail, celular, CPF/CNPJ ou chave aleatória">
         <button class="principal" id="btSalvarPreco" style="margin-top:16px">Salvar</button>
       </div>
+      <h2 style="margin-top:34px">Atualização dos apps</h2>
+      <p class="sub">Quando sair uma versão nova no site, clique em "Avisar atualização": quem abrir o app vê o aviso com o botão para instalar.</p>
+      <div class="caixa">
+        <p id="infoVersao" class="sub">Carregando…</p>
+        <label style="display:flex;gap:8px;align-items:center;font-weight:700"><input type="checkbox" id="obrigatoria" style="width:auto"> Obrigatória (o app não deixa continuar sem atualizar)</label>
+        <button class="principal" id="btAvisarVersao" style="margin-top:14px">Avisar atualização</button>
+      </div>
     </section>
 
     <section data-tela="regras" class="oculto">
@@ -255,6 +262,7 @@ onAuthStateChanged(auth, async (u) => {
   await montarRegras(u.email);
   await carregar();
   await carregarPrecos();
+  carregarVersao();
   timer = setInterval(carregar, 15000);
 });
 
@@ -410,12 +418,27 @@ async function carregarPrecos() {
   exemplo();
 }
 ["tBase", "tKm", "tMin", "tMinima", "tConf"].forEach((id) => $(id).addEventListener("input", exemplo));
+async function carregarVersao() {
+  let site = null, aviso_ = null;
+  try { site = await (await fetch("/versao.json?x=" + Date.now())).json(); } catch (e) {}
+  try { aviso_ = await ler("config/versao"); } catch (e) {}
+  $("infoVersao").innerHTML = "No site: <b>" + esc(site?.nome || "?") + "</b> · Avisado aos apps: <b>" + esc(aviso_?.nome || "nenhuma") + "</b>" +
+    (aviso_?.obrigatoria ? " (obrigatória)" : "");
+  $("btAvisarVersao").disabled = !site;
+  $("btAvisarVersao").onclick = async () => {
+    const obrig = $("obrigatoria").checked;
+    if (!confirm("Avisar todo mundo da versão " + site.nome + (obrig ? " como OBRIGATÓRIA" : "") + "?")) return;
+    await set(ref(db, "config/versao"), { nome: site.nome, passageiro: site.passageiro, motorista: site.motorista, obrigatoria: obrig, t: serverTimestamp() });
+    aviso("Pronto. Quem abrir o app vê o aviso da versão " + site.nome + "."); carregarVersao();
+  };
+}
+
 $("btSalvarPreco").onclick = async () => {
   const t = {};
   for (const [k, id] of Object.entries(campos)) t[k] = Math.max(0, parseFloat($(id).value) || 0);
   t.confortoExtra = Math.max(0, parseFloat($("tConf").value) || 0) / 100;
   tarifas = t;
-  try { await set(ref(db, "config"), { tarifas: t, pix: $("pix").value.trim(), atualizado: serverTimestamp() }); aviso("Preços salvos. Os apps usam os novos valores na próxima corrida."); }
+  try { await update(ref(db, "config"), { tarifas: t, pix: $("pix").value.trim(), atualizado: serverTimestamp() }); aviso("Preços salvos. Os apps usam os novos valores na próxima corrida."); }
   catch (e) { aviso("Não salvou: publique as regras na aba Segurança primeiro."); }
 };
 
