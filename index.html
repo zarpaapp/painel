@@ -312,12 +312,13 @@ async function carregar() {
       const plano = (m.planoAte || 0) > agora ? `<br><small>Plano até ${data(m.planoAte)}</small>` : "";
       return `<tr><td><img class="foto" src="${esc(await foto(uid))}"></td>
         <td><b>${esc(m.nome)}</b><br><small>★ ${(Number(m.nota) || 5).toFixed(2)} · ${Number(m.corridas) || 0} corridas · desde ${data(m.desde)}</small></td>
-        <td>${esc(m.modelo)} ${esc(m.cor)} ${Number(m.ano) || ""}<br><span class="placa">${esc(m.placa)}</span> ${m.conforto ? '<span class="tag ok">Conforto</span>' : ""}</td>
+        <td>${esc(m.modelo)} ${esc(m.cor)} ${Number(m.ano) || ""}<br><span class="placa">${esc(m.placa)}</span> ${m.tipo ? '<br><small>' + esc(m.tipo) + '</small> ' : ""}${m.conforto ? '<span class="tag ok">Conforto</span>' : ""}</td>
         <td>${reais(m.creditos)}${plano}</td><td>${esc(st)}</td>
         <td class="acoes">
           <button data-ver="${esc(uid)}">Documentos</button>
           ${m.aprovado ? `<button data-bloq="${esc(uid)}">Bloquear</button>` : `<button class="verde" data-aprovar="${esc(uid)}">Aprovar</button>`}
           <button data-cred="${esc(uid)}">+ Créditos</button>
+          <button data-conf="${esc(uid)}" data-tem="${m.conforto ? 1 : 0}">${m.conforto ? "Tirar Conforto" : "Liberar Conforto"}</button>
           <button class="perigo" data-excluir="${esc(uid)}" data-nome="${esc(m.nome)}">Excluir</button>
         </td></tr>`;
     }));
@@ -333,6 +334,11 @@ async function carregar() {
       const v = parseFloat((prompt("Quantos reais de crédito adicionar? (use número negativo para tirar)") || "").replace(",", "."));
       if (!v) return;
       await update(ref(db, "motoristas/" + b.dataset.cred), { creditos: increment(v) }); aviso("Saldo atualizado."); carregar();
+    }));
+    document.querySelectorAll("[data-conf]").forEach((b) => (b.onclick = async () => {
+      const tem = b.dataset.tem === "1";
+      await update(ref(db, "motoristas/" + b.dataset.conf), { conforto: !tem });
+      aviso(tem ? "Conforto retirado deste motorista." : "Conforto liberado: ele já pode receber corridas Conforto."); carregar();
     }));
     document.querySelectorAll("[data-excluir]").forEach((b) => (b.onclick = async () => {
       const nome = b.dataset.nome || "este motorista";
@@ -379,7 +385,7 @@ async function carregar() {
     return `<tr><td>${ativa ? "" : `<input type="checkbox" class="marcaCor" value="${esc(id)}" data-pass="${esc(p.passageiro)}">`}</td><td>${data(p.t)}</td><td>${esc(p.nome)}${p.notaPassageiro ? `<br><small>nota dada: ${Number(p.notaPassageiro)}★</small>` : ""}</td>
       <td>${esc(p.motoristaInfo?.nome || "—")}${p.notaMotorista ? `<br><small>nota recebida: ${Number(p.notaMotorista)}★</small>` : ""}</td>
       <td><small>${esc(p.origemNome)}<br>→ ${esc(p.destinoNome)}</small></td>
-      <td><b>${reais(p.valorFinal ?? p.valor)}</b>${p.valorFinal && p.valorFinal > p.valor ? `<br><small>previsto ${reais(p.valor)} · rodou ${esc(p.kmRodado)} km</small>` : ""}<br><small>${PAG[p.pagamento] || ""} · ${p.categoria === "CONFORTO" ? "Conforto" : "Dia a dia"}${p.macaneta ? " · maçaneta" : p.passageiro === "painel" ? " · pelo Painel" : ""}</small></td>
+      <td><b>${reais(p.valorFinal ?? p.valor)}</b>${p.kmRodado != null ? `<br><small>rodou ${esc(p.kmRodado)} km de ${esc(p.kmPrevisto ?? p.km)} previstos${p.valorFinal > p.valor ? ` · previsto ${reais(p.valor)}` : ""}</small>` : ""}<br><small>${PAG[p.pagamento] || ""} · ${p.categoria === "CONFORTO" ? "Conforto" : "Dia a dia"}${p.macaneta ? " · maçaneta" : p.passageiro === "painel" ? " · pelo Painel" : ""}</small></td>
       <td><span class="tag ${cls}">${esc(st)}</span>${["procurando", "aceito", "chegou"].includes(p.status) ? `<br><button data-cancelar="${esc(id)}" style="margin-top:6px">Cancelar</button>` : ""}</td></tr>`;
   }).join("")}</table>`;
   const marcas = () => [...document.querySelectorAll(".marcaCor:checked")];
