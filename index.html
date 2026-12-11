@@ -318,6 +318,7 @@ async function carregar() {
           <button data-ver="${esc(uid)}">Documentos</button>
           ${m.aprovado ? `<button data-bloq="${esc(uid)}">Bloquear</button>` : `<button class="verde" data-aprovar="${esc(uid)}">Aprovar</button>`}
           <button data-cred="${esc(uid)}">+ Créditos</button>
+          <button data-plano="${esc(uid)}" data-ate="${Number(m.planoAte) || 0}">${(m.planoAte || 0) > agora ? "Plano ✓" : "Plano semanal"}</button>
           <button data-conf="${esc(uid)}" data-tem="${m.conforto ? 1 : 0}">${m.conforto ? "Tirar Conforto" : "Liberar Conforto"}</button>
           <button class="perigo" data-excluir="${esc(uid)}" data-nome="${esc(m.nome)}">Excluir</button>
         </td></tr>`;
@@ -334,6 +335,21 @@ async function carregar() {
       const v = parseFloat((prompt("Quantos reais de crédito adicionar? (use número negativo para tirar)") || "").replace(",", "."));
       if (!v) return;
       await update(ref(db, "motoristas/" + b.dataset.cred), { creditos: increment(v) }); aviso("Saldo atualizado."); carregar();
+    }));
+    document.querySelectorAll("[data-plano]").forEach((b) => (b.onclick = async () => {
+      const ate = Number(b.dataset.ate) || 0, ativo = ate > Date.now();
+      const r = prompt((ativo ? "Plano ativo até " + data(ate) + ".\n\n" : "") +
+        "Quantas semanas de plano liberar? (1 = 7 dias)\nEnquanto o plano vale, as corridas não usam crédito.\n\nDigite 0 para tirar o plano.", ativo ? "0" : "1");
+      if (r === null || r.trim() === "") return;
+      const s = parseInt(r, 10);
+      if (isNaN(s) || s < 0 || s > 52) return aviso("Digite um número de semanas, de 0 a 52.");
+      if (s === 0) {
+        if (!ativo || !confirm("Tirar o plano deste motorista agora? Ele volta a pagar 10% por corrida com os créditos.")) return;
+        await update(ref(db, "motoristas/" + b.dataset.plano), { planoAte: 0 }); aviso("Plano retirado."); return carregar();
+      }
+      const novo = Math.max(Date.now(), ate) + s * 7 * 86400000;
+      await update(ref(db, "motoristas/" + b.dataset.plano), { planoAte: novo });
+      aviso("Plano liberado até " + data(novo) + "."); carregar();
     }));
     document.querySelectorAll("[data-conf]").forEach((b) => (b.onclick = async () => {
       const tem = b.dataset.tem === "1";
